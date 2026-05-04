@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f0f1a">
+<title>나의 만화 스튜디오</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #0f0f1a;
+  --ink2: #1e1e30;
+  --ink3: #2a2a40;
+  --panel: #f5f3ee;
+  --panel2: #edeae2;
+  --accent: #ff4757;
+  --accent2: #ffa502;
+  --accent3: #2ed573;
+  --accent4: #1e90ff;
+  --accent5: #a29bfe;
+  --text: #0f0f1a;
+  --text2: #555;
+  --text3: #999;
+  --white: #fff;
+  --radius: 14px;
+  --radius-sm: 8px;
+  --font-head: 'Jua', sans-serif;
+  --font-body: 'Noto Sans KR', sans-serif;
+  --shadow: 4px 4px 0px rgba(0,0,0,0.18);
+  --shadow-sm: 2px 2px 0px rgba(0,0,0,0.12);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;font-family:var(--font-body);background:var(--ink);color:var(--text);overflow:hidden;}
+.app{display:flex;flex-direction:column;height:100vh;height:100dvh;background:var(--ink);}
+
+/* ── Screens ── */
+.screen{display:none;flex:1;flex-direction:column;overflow:hidden;}
+.screen.active{display:flex;}
+
+/* ── Header ── */
+.hdr{background:var(--ink);padding:40px 18px 14px;flex-shrink:0;position:relative;}
+.hdr-title{font-family:var(--font-head);font-size:24px;color:var(--white);letter-spacing:-0.5px;}
+.hdr-sub{font-size:12px;color:rgba(255,255,255,0.45);margin-top:2px;}
+.hdr-badge{position:absolute;right:18px;top:42px;background:var(--accent);color:#fff;font-family:var(--font-head);font-size:11px;padding:4px 10px;border-radius:20px;}
+
+/* ── Bottom Nav ── */
+.bnav{display:flex;background:var(--ink2);border-top:1px solid rgba(255,255,255,0.07);flex-shrink:0;padding-bottom:env(safe-area-inset-bottom);}
+.bnav-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 0 8px;font-size:10px;font-family:var(--font-body);color:rgba(255,255,255,0.35);border:none;background:none;cursor:pointer;gap:4px;transition:color .15s;}
+.bnav-btn.active{color:var(--accent2);}
+.bnav-btn svg{width:20px;height:20px;}
+
+/* ── Scroll ── */
+.scroll{flex:1;overflow-y:auto;padding:14px 16px;-webkit-overflow-scrolling:touch;}
+.scroll::-webkit-scrollbar{display:none;}
+
+/* ── Gallery Grid ── */
+.gallery-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.gcard{background:var(--panel);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);cursor:pointer;transition:transform .12s;}
+.gcard:active{transform:scale(0.97);}
+.gcard-img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:var(--panel2);}
+.gcard-img-empty{width:100%;aspect-ratio:4/3;background:var(--panel2);display:flex;align-items:center;justify-content:center;font-size:32px;}
+.gcard-body{padding:8px 10px 10px;}
+.gcard-title{font-family:var(--font-head);font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.gcard-date{font-size:10px;color:var(--text3);margin-top:2px;}
+.gcard-tag{display:inline-block;font-size:9px;padding:2px 7px;border-radius:20px;margin-top:5px;font-weight:700;}
+
+/* ── Add FAB ── */
+.fab{position:fixed;bottom:calc(62px + env(safe-area-inset-bottom));right:18px;width:52px;height:52px;border-radius:50%;background:var(--accent);border:none;color:#fff;font-size:26px;display:flex;align-items:center;justify-content:center;box-shadow:3px 3px 0 rgba(0,0,0,0.3);cursor:pointer;z-index:50;transition:transform .12s;}
+.fab:active{transform:scale(0.93);}
+
+/* ── Modal / Sheet ── */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:100;align-items:flex-end;}
+.overlay.open{display:flex;}
+.sheet{background:var(--panel);border-radius:24px 24px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));width:100%;max-height:92vh;overflow-y:auto;}
+.sheet-handle{width:36px;height:4px;background:var(--panel2);border-radius:2px;margin:0 auto 16px;}
+.sheet-title{font-family:var(--font-head);font-size:18px;color:var(--text);margin-bottom:16px;}
+.field{margin-bottom:14px;}
+.field label{font-size:12px;font-weight:700;color:var(--text2);display:block;margin-bottom:5px;}
+.field input,.field textarea,.field select{width:100%;border:2px solid var(--panel2);border-radius:var(--radius-sm);padding:10px 12px;font-size:14px;font-family:var(--font-body);background:var(--white);color:var(--text);outline:none;}
+.field textarea{resize:none;height:80px;line-height:1.5;}
+.field input:focus,.field textarea:focus{border-color:var(--accent);}
+.photo-picker{width:100%;aspect-ratio:16/9;background:var(--panel2);border-radius:var(--radius);border:2.5px dashed var(--panel2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer;margin-bottom:14px;overflow:hidden;position:relative;}
+.photo-picker img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:var(--radius);}
+.photo-picker-label{font-size:13px;color:var(--text3);font-weight:700;position:relative;z-index:1;}
+.photo-picker-icon{font-size:32px;position:relative;z-index:1;}
+.photo-picker.has-photo .photo-picker-label,.photo-picker.has-photo .photo-picker-icon{display:none;}
+.btn-primary{width:100%;padding:14px;background:var(--ink);color:#fff;font-family:var(--font-head);font-size:15px;border:none;border-radius:var(--radius-sm);box-shadow:var(--shadow);cursor:pointer;margin-top:4px;}
+.btn-cancel{width:100%;padding:10px;background:none;border:none;font-size:13px;color:var(--text3);cursor:pointer;margin-top:8px;}
+
+/* ── Detail view ── */
+.detail-img{width:100%;aspect-ratio:4/3;object-fit:contain;background:var(--ink);display:block;}
+.detail-img-empty{width:100%;aspect-ratio:4/3;background:var(--ink2);display:flex;align-items:center;justify-content:center;font-size:48px;}
+.detail-body{padding:16px;}
+.detail-title{font-family:var(--font-head);font-size:22px;color:var(--white);}
+.detail-date{font-size:12px;color:rgba(255,255,255,0.4);margin-top:4px;}
+.detail-memo{font-size:14px;color:rgba(255,255,255,0.75);margin-top:12px;line-height:1.6;}
+.detail-back{position:absolute;top:44px;left:14px;width:36px;height:36px;border-radius:50%;background:rgba(0,0,0,0.4);border:none;color:#fff;font-size:18px;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:10;}
+.detail-del{position:absolute;top:44px;right:14px;width:36px;height:36px;border-radius:50%;background:rgba(255,71,87,0.85);border:none;color:#fff;font-size:16px;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:10;}
+
+/* ── Character cards ── */
+.char-list{display:flex;flex-direction:column;gap:12px;}
+.char-card{background:var(--panel);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow);display:flex;gap:12px;align-items:center;cursor:pointer;transition:transform .12s;}
+.char-card:active{transform:scale(0.97);}
+.char-avatar{width:52px;height:52px;border-radius:50%;object-fit:cover;flex-shrink:0;background:var(--panel2);display:flex;align-items:center;justify-content:center;font-size:24px;overflow:hidden;}
+.char-avatar img{width:100%;height:100%;object-fit:cover;}
+.char-info{flex:1;min-width:0;}
+.char-name{font-family:var(--font-head);font-size:15px;color:var(--text);}
+.char-role{font-size:11px;color:var(--text3);margin-top:2px;}
+.char-desc{font-size:12px;color:var(--text2);margin-top:4px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+
+/* ── Story cards ── */
+.story-list{display:flex;flex-direction:column;gap:12px;}
+.story-card{background:var(--panel);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);cursor:pointer;transition:transform .12s;}
+.story-card:active{transform:scale(0.97);}
+.story-ep{font-size:10px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;}
+.story-title{font-family:var(--font-head);font-size:16px;color:var(--text);}
+.story-preview{font-size:12px;color:var(--text2);margin-top:6px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.story-date{font-size:10px;color:var(--text3);margin-top:8px;}
+
+/* ── Tags ── */
+.tag-hero{background:#fff3cd;color:#856404;}
+.tag-villain{background:#f8d7da;color:#842029;}
+.tag-support{background:#d1ecf1;color:#0c5460;}
+.tag-etc{background:#e2e3e5;color:#383d41;}
+
+/* ── Empty state ── */
+.empty{text-align:center;padding:48px 20px;color:rgba(255,255,255,0.35);}
+.empty-icon{font-size:48px;margin-bottom:12px;}
+.empty-text{font-size:14px;line-height:1.6;}
+
+/* ── Stats strip ── */
+.stats-strip{display:flex;gap:8px;margin-bottom:14px;}
+.stat-pill{flex:1;background:var(--ink2);border-radius:var(--radius-sm);padding:10px 8px;text-align:center;}
+.stat-num{font-family:var(--font-head);font-size:20px;color:var(--accent2);}
+.stat-lbl{font-size:10px;color:rgba(255,255,255,0.4);margin-top:2px;}
+
+/* ── Color picker for char ── */
+.color-row{display:flex;gap:8px;flex-wrap:wrap;}
+.color-dot{width:28px;height:28px;border-radius:50%;cursor:pointer;border:2.5px solid transparent;transition:border-color .12s;}
+.color-dot.selected{border-color:var(--ink);}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+<!-- ══════════════ 갤러리 화면 ══════════════ -->
+<div class="screen active" id="s-gallery">
+  <div class="hdr">
+    <div class="hdr-title">🎨 나의 만화 스튜디오</div>
+    <div class="hdr-sub">그림을 찍고 이야기를 남겨요</div>
+    <div class="hdr-badge" id="gallery-count">0 작품</div>
+  </div>
+  <div class="scroll" id="gallery-scroll">
+    <div class="stats-strip" id="gallery-stats"></div>
+    <div class="gallery-grid" id="gallery-grid"></div>
+  </div>
+  <button class="fab" onclick="openAddArt()">＋</button>
+  <nav class="bnav">
+    <button class="bnav-btn active" onclick="goTo('s-gallery')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>그림
+    </button>
+    <button class="bnav-btn" onclick="goTo('s-chars')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>캐릭터
+    </button>
+    <button class="bnav-btn" onclick="goTo('s-stories')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>스토리
+    </button>
+  </nav>
+</div>
+
+<!-- ══════════════ 그림 상세 화면 ══════════════ -->
+<div class="screen" id="s-detail">
+  <div style="position:relative;flex-shrink:0;">
+    <button class="detail-back" onclick="goTo('s-gallery')">←</button>
+    <button class="detail-del" onclick="deleteArt()" title="삭제">🗑</button>
+    <div id="detail-img-wrap"></div>
+  </div>
+  <div class="scroll" style="background:var(--ink);">
+    <div class="detail-body">
+      <div class="detail-title" id="detail-title"></div>
+      <div class="detail-date" id="detail-date"></div>
+      <div class="detail-memo" id="detail-memo"></div>
+    </div>
+  </div>
+  <nav class="bnav">
+    <button class="bnav-btn" onclick="goTo('s-gallery')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>그림</button>
+    <button class="bnav-btn" onclick="goTo('s-chars')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>캐릭터</button>
+    <button class="bnav-btn" onclick="goTo('s-stories')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>스토리</button>
+  </nav>
+</div>
+
+<!-- ══════════════ 캐릭터 화면 ══════════════ -->
+<div class="screen" id="s-chars">
+  <div class="hdr">
+    <div class="hdr-title">👤 캐릭터</div>
+    <div class="hdr-sub">등장인물을 기록해요</div>
+    <div class="hdr-badge" id="char-count">0명</div>
+  </div>
+  <div class="scroll">
+    <div class="char-list" id="char-list"></div>
+  </div>
+  <button class="fab" onclick="openAddChar()">＋</button>
+  <nav class="bnav">
+    <button class="bnav-btn" onclick="goTo('s-gallery')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>그림</button>
+    <button class="bnav-btn active" onclick="goTo('s-chars')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>캐릭터</button>
+    <button class="bnav-btn" onclick="goTo('s-stories')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>스토리</button>
+  </nav>
+</div>
+
+<!-- ══════════════ 스토리 화면 ══════════════ -->
+<div class="screen" id="s-stories">
+  <div class="hdr">
+    <div class="hdr-title">📖 스토리</div>
+    <div class="hdr-sub">이야기를 써요</div>
+    <div class="hdr-badge" id="story-count">0화</div>
+  </div>
+  <div class="scroll">
+    <div class="story-list" id="story-list"></div>
+  </div>
+  <button class="fab" onclick="openAddStory()">＋</button>
+  <nav class="bnav">
+    <button class="bnav-btn" onclick="goTo('s-gallery')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>그림</button>
+    <button class="bnav-btn" onclick="goTo('s-chars')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>캐릭터</button>
+    <button class="bnav-btn active" onclick="goTo('s-stories')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>스토리</button>
+  </nav>
+</div>
+
+<!-- ══════════════ 그림 추가 모달 ══════════════ -->
+<div class="overlay" id="ov-art">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">✏️ 새 그림 추가</div>
+    <div class="photo-picker" id="photo-picker" onclick="triggerCamera()">
+      <span class="photo-picker-icon">📷</span>
+      <span class="photo-picker-label">사진 찍기 / 불러오기</span>
+      <img id="photo-preview" src="" style="display:none;">
+    </div>
+    <input type="file" id="file-input" accept="image/*" capture="environment" style="display:none;" onchange="onPhoto(event)">
+    <div class="field"><label>제목</label><input type="text" id="art-title" placeholder="예: 용사 루나 스케치"></div>
+    <div class="field"><label>날짜</label><input type="date" id="art-date"></div>
+    <div class="field"><label>메모</label><textarea id="art-memo" placeholder="어떤 그림인지 적어봐요!"></textarea></div>
+    <button class="btn-primary" onclick="saveArt()">저장하기</button>
+    <button class="btn-cancel" onclick="closeOverlay('ov-art')">취소</button>
+  </div>
+</div>
+
+<!-- ══════════════ 캐릭터 추가 모달 ══════════════ -->
+<div class="overlay" id="ov-char">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">👤 캐릭터 추가</div>
+    <div class="photo-picker" id="char-picker" onclick="triggerCharCamera()">
+      <span class="photo-picker-icon">🖼️</span>
+      <span class="photo-picker-label">캐릭터 사진 추가 (선택)</span>
+      <img id="char-preview" src="" style="display:none;">
+    </div>
+    <input type="file" id="char-file" accept="image/*" style="display:none;" onchange="onCharPhoto(event)">
+    <div class="field"><label>이름</label><input type="text" id="char-name" placeholder="예: 루나"></div>
+    <div class="field">
+      <label>역할</label>
+      <select id="char-role">
+        <option value="hero">주인공 (히어로)</option>
+        <option value="villain">악당 (빌런)</option>
+        <option value="support">조력자</option>
+        <option value="etc">기타</option>
+      </select>
+    </div>
+    <div class="field"><label>능력 / 특징</label><input type="text" id="char-power" placeholder="예: 불꽃 마법, 빠른 속도"></div>
+    <div class="field"><label>소개</label><textarea id="char-desc" placeholder="이 캐릭터는 어떤 인물인가요?"></textarea></div>
+    <button class="btn-primary" onclick="saveChar()">저장하기</button>
+    <button class="btn-cancel" onclick="closeOverlay('ov-char')">취소</button>
+  </div>
+</div>
+
+<!-- ══════════════ 스토리 추가 모달 ══════════════ -->
+<div class="overlay" id="ov-story">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">📖 스토리 추가</div>
+    <div class="field"><label>화수</label><input type="text" id="story-ep" placeholder="예: 1화, 프롤로그, 외전 1"></div>
+    <div class="field"><label>제목</label><input type="text" id="story-title" placeholder="예: 마법사의 탄생"></div>
+    <div class="field"><label>날짜</label><input type="date" id="story-date"></div>
+    <div class="field"><label>줄거리</label><textarea id="story-body" style="height:120px;" placeholder="이번 화의 내용을 적어봐요!"></textarea></div>
+    <button class="btn-primary" onclick="saveStory()">저장하기</button>
+    <button class="btn-cancel" onclick="closeOverlay('ov-story')">취소</button>
+  </div>
+</div>
+
+<!-- ══════════════ 캐릭터 상세 모달 ══════════════ -->
+<div class="overlay" id="ov-char-detail">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px;">
+      <div class="char-avatar" id="cd-avatar" style="width:64px;height:64px;font-size:28px;"></div>
+      <div>
+        <div style="font-family:var(--font-head);font-size:20px;" id="cd-name"></div>
+        <div id="cd-role-tag" style="margin-top:4px;"></div>
+      </div>
+      <button onclick="deleteChar()" style="margin-left:auto;background:none;border:none;font-size:20px;cursor:pointer;">🗑️</button>
+    </div>
+    <div class="field"><label>능력 / 특징</label><div id="cd-power" style="font-size:14px;color:var(--text2);"></div></div>
+    <div class="field"><label>소개</label><div id="cd-desc" style="font-size:14px;color:var(--text2);line-height:1.6;"></div></div>
+    <button class="btn-cancel" onclick="closeOverlay('ov-char-detail')">닫기</button>
+  </div>
+</div>
+
+<!-- ══════════════ 스토리 상세 모달 ══════════════ -->
+<div class="overlay" id="ov-story-detail">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div id="sd-ep" style="font-size:11px;font-weight:700;color:var(--accent);letter-spacing:1px;margin-bottom:4px;"></div>
+    <div id="sd-title" style="font-family:var(--font-head);font-size:20px;margin-bottom:4px;"></div>
+    <div id="sd-date" style="font-size:11px;color:var(--text3);margin-bottom:16px;"></div>
+    <div id="sd-body" style="font-size:14px;color:var(--text2);line-height:1.8;white-space:pre-wrap;"></div>
+    <div style="display:flex;gap:8px;margin-top:16px;">
+      <button onclick="deleteStory()" style="flex:1;padding:10px;background:none;border:1.5px solid #f8d7da;border-radius:8px;color:#842029;font-size:13px;cursor:pointer;">삭제</button>
+      <button class="btn-cancel" style="flex:2;margin-top:0;padding:10px;border:1.5px solid var(--panel2);border-radius:8px;" onclick="closeOverlay('ov-story-detail')">닫기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ── Storage ── */
+function load(k){try{return JSON.parse(localStorage.getItem(k)||'[]');}catch{return[];}}
+function save(k,v){localStorage.setItem(k,JSON.stringify(v));}
+
+let arts=load('studio_arts');
+let chars=load('studio_chars');
+let stories=load('studio_stories');
+let curArtIdx=null, curCharIdx=null, curStoryIdx=null;
+let artPhotoData='', charPhotoData='';
+
+/* ── Navigation ── */
+function goTo(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if(id==='s-gallery')renderGallery();
+  if(id==='s-chars')renderChars();
+  if(id==='s-stories')renderStories();
+}
+
+/* ── Overlays ── */
+function closeOverlay(id){document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open');}));
+
+/* ── Camera ── */
+function triggerCamera(){document.getElementById('file-input').click();}
+function triggerCharCamera(){document.getElementById('char-file').click();}
+
+function onPhoto(e){
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    artPhotoData=ev.target.result;
+    const img=document.getElementById('photo-preview');
+    img.src=artPhotoData;img.style.display='block';
+    document.getElementById('photo-picker').classList.add('has-photo');
+  };r.readAsDataURL(f);
+}
+function onCharPhoto(e){
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    charPhotoData=ev.target.result;
+    const img=document.getElementById('char-preview');
+    img.src=charPhotoData;img.style.display='block';
+    document.getElementById('char-picker').classList.add('has-photo');
+  };r.readAsDataURL(f);
+}
+
+/* ── Gallery ── */
+function openAddArt(){
+  artPhotoData='';
+  document.getElementById('art-title').value='';
+  document.getElementById('art-date').value=todayStr();
+  document.getElementById('art-memo').value='';
+  document.getElementById('photo-preview').style.display='none';
+  document.getElementById('photo-preview').src='';
+  document.getElementById('photo-picker').classList.remove('has-photo');
+  document.getElementById('file-input').value='';
+  document.getElementById('ov-art').classList.add('open');
+}
+function saveArt(){
+  const title=document.getElementById('art-title').value.trim()||'제목 없음';
+  const date=document.getElementById('art-date').value||todayStr();
+  const memo=document.getElementById('art-memo').value.trim();
+  arts.unshift({id:Date.now(),title,date,memo,photo:artPhotoData});
+  save('studio_arts',arts);
+  closeOverlay('ov-art');
+  renderGallery();
+}
+function renderGallery(){
+  const grid=document.getElementById('gallery-grid');
+  document.getElementById('gallery-count').textContent=arts.length+'작품';
+  document.getElementById('gallery-stats').innerHTML=`
+    <div class="stat-pill"><div class="stat-num">${arts.length}</div><div class="stat-lbl">작품</div></div>
+    <div class="stat-pill"><div class="stat-num">${chars.length}</div><div class="stat-lbl">캐릭터</div></div>
+    <div class="stat-pill"><div class="stat-num">${stories.length}</div><div class="stat-lbl">스토리</div></div>`;
+  if(!arts.length){grid.innerHTML='<div class="empty" style="grid-column:span 2"><div class="empty-icon">🖼️</div><div class="empty-text">아직 그림이 없어요.<br>＋ 버튼으로 첫 작품을 추가해봐요!</div></div>';return;}
+  grid.innerHTML=arts.map((a,i)=>`
+    <div class="gcard" onclick="openDetail(${i})">
+      ${a.photo?`<img class="gcard-img" src="${a.photo}" loading="lazy">`:`<div class="gcard-img-empty">🖼️</div>`}
+      <div class="gcard-body">
+        <div class="gcard-title">${esc(a.title)}</div>
+        <div class="gcard-date">${fmtDate(a.date)}</div>
+      </div>
+    </div>`).join('');
+}
+function openDetail(i){
+  curArtIdx=i;const a=arts[i];
+  document.getElementById('detail-img-wrap').innerHTML=a.photo
+    ?`<img class="detail-img" src="${a.photo}">`
+    :`<div class="detail-img-empty">🖼️</div>`;
+  document.getElementById('detail-title').textContent=a.title;
+  document.getElementById('detail-date').textContent=fmtDate(a.date);
+  document.getElementById('detail-memo').textContent=a.memo||'';
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('s-detail').classList.add('active');
+}
+function deleteArt(){
+  if(!confirm('이 그림을 삭제할까요?'))return;
+  arts.splice(curArtIdx,1);save('studio_arts',arts);
+  goTo('s-gallery');
+}
+
+/* ── Characters ── */
+const ROLE={hero:{label:'주인공',cls:'tag-hero'},villain:{label:'악당',cls:'tag-villain'},support:{label:'조력자',cls:'tag-support'},etc:{label:'기타',cls:'tag-etc'}};
+function openAddChar(){
+  charPhotoData='';
+  ['char-name','char-power','char-desc'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('char-role').value='hero';
+  document.getElementById('char-preview').style.display='none';
+  document.getElementById('char-preview').src='';
+  document.getElementById('char-picker').classList.remove('has-photo');
+  document.getElementById('char-file').value='';
+  document.getElementById('ov-char').classList.add('open');
+}
+function saveChar(){
+  const name=document.getElementById('char-name').value.trim();
+  if(!name){alert('이름을 입력해주세요!');return;}
+  chars.push({id:Date.now(),name,role:document.getElementById('char-role').value,power:document.getElementById('char-power').value.trim(),desc:document.getElementById('char-desc').value.trim(),photo:charPhotoData});
+  save('studio_chars',chars);
+  closeOverlay('ov-char');
+  renderChars();
+}
+function renderChars(){
+  document.getElementById('char-count').textContent=chars.length+'명';
+  const list=document.getElementById('char-list');
+  if(!chars.length){list.innerHTML='<div class="empty"><div class="empty-icon">👤</div><div class="empty-text">캐릭터가 없어요.<br>＋ 버튼으로 등장인물을 추가해봐요!</div></div>';return;}
+  list.innerHTML=chars.map((c,i)=>{
+    const r=ROLE[c.role]||ROLE.etc;
+    return `<div class="char-card" onclick="openCharDetail(${i})">
+      <div class="char-avatar">${c.photo?`<img src="${c.photo}">`:'🙂'}</div>
+      <div class="char-info">
+        <div class="char-name">${esc(c.name)}</div>
+        <div class="char-role"><span class="gcard-tag ${r.cls}">${r.label}</span>${c.power?` · ${esc(c.power)}`:''}</div>
+        ${c.desc?`<div class="char-desc">${esc(c.desc)}</div>`:''}
+      </div>
+    </div>`;
+  }).join('');
+}
+function openCharDetail(i){
+  curCharIdx=i;const c=chars[i];
+  const r=ROLE[c.role]||ROLE.etc;
+  const av=document.getElementById('cd-avatar');
+  av.innerHTML=c.photo?`<img src="${c.photo}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`:'🙂';
+  document.getElementById('cd-name').textContent=c.name;
+  document.getElementById('cd-role-tag').innerHTML=`<span class="gcard-tag ${r.cls}">${r.label}</span>`;
+  document.getElementById('cd-power').textContent=c.power||'없음';
+  document.getElementById('cd-desc').textContent=c.desc||'소개가 없어요.';
+  document.getElementById('ov-char-detail').classList.add('open');
+}
+function deleteChar(){
+  if(!confirm('이 캐릭터를 삭제할까요?'))return;
+  chars.splice(curCharIdx,1);save('studio_chars',chars);
+  closeOverlay('ov-char-detail');renderChars();
+}
+
+/* ── Stories ── */
+function openAddStory(){
+  ['story-ep','story-title','story-body'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('story-date').value=todayStr();
+  document.getElementById('ov-story').classList.add('open');
+}
+function saveStory(){
+  const title=document.getElementById('story-title').value.trim();
+  if(!title){alert('제목을 입력해주세요!');return;}
+  stories.unshift({id:Date.now(),ep:document.getElementById('story-ep').value.trim(),title,date:document.getElementById('story-date').value||todayStr(),body:document.getElementById('story-body').value.trim()});
+  save('studio_stories',stories);
+  closeOverlay('ov-story');
+  renderStories();
+}
+function renderStories(){
+  document.getElementById('story-count').textContent=stories.length+'화';
+  const list=document.getElementById('story-list');
+  if(!stories.length){list.innerHTML='<div class="empty"><div class="empty-icon">📖</div><div class="empty-text">스토리가 없어요.<br>＋ 버튼으로 이야기를 써봐요!</div></div>';return;}
+  list.innerHTML=stories.map((s,i)=>`
+    <div class="story-card" onclick="openStoryDetail(${i})">
+      ${s.ep?`<div class="story-ep">${esc(s.ep)}</div>`:''}
+      <div class="story-title">${esc(s.title)}</div>
+      ${s.body?`<div class="story-preview">${esc(s.body)}</div>`:''}
+      <div class="story-date">${fmtDate(s.date)}</div>
+    </div>`).join('');
+}
+function openStoryDetail(i){
+  curStoryIdx=i;const s=stories[i];
+  document.getElementById('sd-ep').textContent=s.ep||'';
+  document.getElementById('sd-title').textContent=s.title;
+  document.getElementById('sd-date').textContent=fmtDate(s.date);
+  document.getElementById('sd-body').textContent=s.body||'내용이 없어요.';
+  document.getElementById('ov-story-detail').classList.add('open');
+}
+function deleteStory(){
+  if(!confirm('이 스토리를 삭제할까요?'))return;
+  stories.splice(curStoryIdx,1);save('studio_stories',stories);
+  closeOverlay('ov-story-detail');renderStories();
+}
+
+/* ── Helpers ── */
+function todayStr(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1).toString().padStart(2,'0')+'-'+d.getDate().toString().padStart(2,'0');}
+function fmtDate(s){if(!s)return '';const[y,m,d]=s.split('-');return `${y}년 ${parseInt(m)}월 ${parseInt(d)}일`;}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+/* ── Init ── */
+renderGallery();
+</script>
+</body>
+</html>
